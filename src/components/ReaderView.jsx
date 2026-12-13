@@ -15,8 +15,8 @@ const LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const TOKEN = /([\p{L}][\p{L}\-’']*[\p{L}]|[\p{L}])/gu;
 
 async function pdfToText(file) {
-  const pdfjs = await import('pdfjs-dist');
-  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs'); // legacy build: works on older phones/browsers too
+  const worker = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const doc = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
   let out = '';
