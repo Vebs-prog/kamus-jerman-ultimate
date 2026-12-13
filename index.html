@@ -10,6 +10,18 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Opened by double-clicking index.html (file://): browsers block the app's scripts here.
+      if (location.protocol === 'file:') {
+        document.getElementById('root').innerHTML =
+          '<div style="font-family:system-ui,sans-serif;max-width:560px;margin:48px auto;padding:24px;line-height:1.6">' +
+          '<h2>Kamus tidak bisa dibuka langsung dari file index.html</h2>' +
+          '<p>Browser memblokir aplikasi ini kalau dibuka dengan klik dua kali. Pilih salah satu cara ini:</p>' +
+          '<ol><li><b>Paling mudah:</b> buka <a href="https://vebs-prog.github.io/kamus-jerman-ultimate/">vebs-prog.github.io/kamus-jerman-ultimate</a> (bisa diinstal dan dipakai offline).</li>' +
+          '<li><b>Windows:</b> klik dua kali <code>Buka-Kamus-Windows.bat</code> di folder KamusJerman (satu folder di atas folder app).</li>' +
+          '<li><b>Mac:</b> klik kanan <code>Buka-Kamus-Mac.command</code> lalu pilih Open.</li></ol></div>';
+      }
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
