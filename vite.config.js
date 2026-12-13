@@ -27,6 +27,12 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
+            // meta.json says which data version is current: check online first, cached copy when offline
+            urlPattern: ({ url }) => url.pathname.endsWith('/data/meta.json'),
+            handler: 'NetworkFirst',
+            options: { cacheName: 'kamus-meta', networkTimeoutSeconds: 4 },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.includes('/data/'),
             handler: 'CacheFirst',
             options: { cacheName: 'kamus-data-v1', expiration: { maxEntries: 1000 } },

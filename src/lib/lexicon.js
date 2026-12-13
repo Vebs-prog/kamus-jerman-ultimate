@@ -23,8 +23,10 @@ export function fold(s) {
   return norm(s).replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u');
 }
 
+// data files carry the data version, so an updated dictionary replaces the cached copy
+const ver = () => (L.meta && L.meta.v ? '?v=' + L.meta.v : '');
 async function fetchGz(path) {
-  const res = await fetch(BASE + path);
+  const res = await fetch(BASE + path + ver());
   if (!res.ok) throw new Error('Gagal memuat ' + path);
   const buf = await res.arrayBuffer();
   const b = new Uint8Array(buf, 0, 2);
@@ -273,7 +275,7 @@ export async function prefetchAll(onProgress) {
   async function worker() {
     while (queue.length) {
       const s = queue.shift();
-      try { await fetch(BASE + `d/${s}.json.gz`); } catch { /* ignore */ }
+      try { await fetch(BASE + `d/${s}.json.gz` + ver()); } catch { /* ignore */ }
       done++;
       onProgress(done, n);
     }

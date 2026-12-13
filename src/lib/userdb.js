@@ -64,6 +64,24 @@ export function bumpCount(key) {
   return updateUser(key, (u) => { u.count = (u.count || 0) + 1; u.lastCount = now; return u; });
 }
 
+// +1 to the search counter of many words at once (e.g. every word of an uploaded text), one write each, one UI refresh
+export async function bumpMany(keys) {
+  const now = Date.now();
+  const rows = [];
+  for (const key of new Set(keys)) {
+    const cur = cache.get(key) || { key, saved: false, mastery: 0, count: 0, lastCount: 0, collections: [], themen: [], note: '', streak: 0 };
+    const next = { ...cur, count: (cur.count || 0) + 1, lastCount: now };
+    cache.set(key, next); rows.push(next);
+  }
+  emit();
+  const db = await dbp;
+  if (db.memory) { for (const r of rows) await db.put('user', r); return rows.length; }
+  const tx = db.transaction('user', 'readwrite');
+  for (const r of rows) tx.store.put(r);
+  await tx.done;
+  return rows.length;
+}
+
 export async function getPhoto(key) { return (await dbp).get('photos', key); }
 export async function setPhoto(key, blob) {
   const db = await dbp;

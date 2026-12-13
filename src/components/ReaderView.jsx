@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { analyze, lex, lemmaKey, splitCompound, POS_LABEL } from '../lib/lexicon.js';
-import { getUser, updateUser, kvGet, kvSet } from '../lib/userdb.js';
+import { getUser, updateUser, kvGet, kvSet, bumpMany } from '../lib/userdb.js';
 import { useUserList } from './SavedView.jsx';
 import WordCard from './WordCard.jsx';
+
+const NO_COUNT = ['art', 'pron', 'konj', 'prep', 'name'];
+// Each distinct word in a newly loaded text counts as 1 search (articles, pronouns, conjunctions, prepositions, names skipped)
+async function countText(text) {
+  const { vocab } = analyzeText(text);
+  return bumpMany(vocab.filter((v) => !NO_COUNT.includes(lex.p[v.id])).map((v) => lemmaKey(v.id)));
+}
 
 const LV = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const TOKEN = /([\p{L}][\p{L}\-’']*[\p{L}]|[\p{L}])/gu;
@@ -96,6 +103,7 @@ export default function ReaderView({ onOpenWord }) {
   const [sel, setSel] = useState(null);
   const [busy, setBusy] = useState('');
   const [sort, setSort] = useState('level');
+  const [counted, setCounted] = useState(null);
   useUserList(); // re-render on bookmark changes
 
   useEffect(() => { kvGet('readerDoc', null).then((d) => { if (d) { setText(d.text); setTitle(d.title || ''); } }); }, []);
@@ -107,11 +115,16 @@ export default function ReaderView({ onOpenWord }) {
     try {
       const t = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf') ? await pdfToText(file) : await file.text();
       setText(t); setTitle(file.name);
-      await kvSet('readerDoc', { text: t, title: file.name });
+      await kvSet('readerDoc', { text: t, title: file.name, counted: true });
+      setCounted(await countText(t));
     } catch (e) { alert('Gagal membaca file: ' + e.message); }
     setBusy('');
   };
-  const useDraft = async () => { setText(draft); setTitle('Teks tempel'); await kvSet('readerDoc', { text: draft, title: 'Teks tempel' }); };
+  const useDraft = async () => {
+    setText(draft); setTitle('Teks tempel');
+    await kvSet('readerDoc', { text: draft, title: 'Teks tempel', counted: true });
+    setCounted(await countText(draft));
+  };
 
   const minIdx = LV.indexOf(minLv);
   const cls = (p) => {
@@ -160,8 +173,9 @@ export default function ReaderView({ onOpenWord }) {
             <span className="sep" />
             <label>Tandai level ≥ <select value={minLv} onChange={(e) => setMinLv(e.target.value)}>{LV.map((l) => <option key={l}>{l}</option>)}</select></label>
             <label className="check"><input type="checkbox" checked={showUnknown} onChange={(e) => setShowUnknown(e.target.checked)} /> tandai kata tak dikenal</label>
-            <button className="small" onClick={() => { setText(''); setDraft(''); kvSet('readerDoc', null); }}>Dokumen baru</button>
+            <button className="small" onClick={() => { setText(''); setDraft(''); setCounted(null); kvSet('readerDoc', null); }}>Dokumen baru</button>
           </div>
+          {counted != null && <p className="hint">🔍 {counted.toLocaleString('id-ID')} kata dari teks ini ditambahkan +1 ke counter pencarian (artikel, pronomen, konjungsi, preposisi, dan nama tidak dihitung).</p>}
           <div className="legend">
             <span className="tok saved m3">disimpan</span> <span className="tok searched">pernah dicari</span>
             {LV.slice(minIdx).map((l) => <span key={l} className={'tok lv-' + l}>{l}</span>)}
